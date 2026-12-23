@@ -271,3 +271,10 @@ class Module:
 
         return "about", 302,
 
+    @page(page_name="file manager", instance_specific=True)
+    def filesystem(self, instance: "BaseInstance", *args, **kwargs):
+        asset = self.module.get_resource_path("filesystem.html")
+
+        with open(asset, "r") as f:
+            return f.read(), dict()
+
