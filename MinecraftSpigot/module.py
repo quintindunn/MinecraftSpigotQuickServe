@@ -15,6 +15,7 @@ from MCServerJar.util.get_bukkit import get_bukkit_context
 from MCServerJar.manifest.version_manifest_parser import fetch_version_manifest
 from MCServerJar.downloaders.SpigotDownloader import SpigotDownloader
 
+from MinecraftSpigot.properties_parser import PropertiesParser
 
 if TYPE_CHECKING:
     from QuickServe.Audit.audit import AuditManager
@@ -98,11 +99,24 @@ class Module:
         if proc and proc.is_alive():
             self.execute_command(instance=instance, args=["say", "Backup", "complete!"])
 
-
     @staticmethod
     def get_ports(instance: "BaseInstance"):
-        # TODO: Implement
-        return []
+        server_properties_location = (
+            instance.working_directory() / "server" / "server.properties"
+        )
+        if not server_properties_location.exists():
+            return []
+        parser = PropertiesParser(server_properties_location.resolve())
+
+        try:
+            value = parser["server-port"].value
+            if value == "":
+                return []
+            elif not value.isnumeric():
+                return []
+            return [int(value)]
+        except KeyError:
+            return []
 
     @page(page_name="about", instance_specific=False)
     def about(self, *args, **kwargs) -> PageResult:
@@ -124,7 +138,7 @@ class Module:
             for port in self.get_ports(instance=instance):
                 self.port_interface.request_port(
                     instance=instance,
-                    port=port+1,
+                    port=port,
                     description=f"Instance {instance.uuid}",
                 )
         else:
