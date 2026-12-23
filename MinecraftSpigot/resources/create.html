@@ -9,20 +9,19 @@
                 Instance Name
                 <input type="text" name="instance-name" required>
             </label>
-
             <label>
                 Minecraft Version
                 <select name="minecraft-version" id="minecraft-version">
-                    {% for version in context.param_versions %}
-                        <option value="{{ version }}">{{ version }}</option>
-                    {% endfor %}
+                    {% for version in context.param_versions %}<option value="{{ version }}">{{ version }}</option>{% endfor %}
                 </select>
             </label>
-
             <label for="eula">
-                <input type="checkbox" id="eula" name="eula" required>I agree to the<a href="https://www.minecraft.net/en-us/eula" target="_blank" rel="noopener noreferrer">Minecraft EULA.</a>
+                <input type="checkbox" id="eula" name="eula" required>
+                I agree to the<a href="https://www.minecraft.net/en-us/eula"
+   target="_blank"
+   rel="noopener noreferrer">Minecraft EULA.</a>
             </label>
-                <button type="submit">Create Instance</button>
+            <button type="submit">Create Instance</button>
         </form>
     </div>
 {% endblock %}

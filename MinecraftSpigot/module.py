@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 import datetime
 
+from QuickServe.Application.instances import InstanceManager
 from QuickServeModuleLibrary.audit import AuditCreateInstance
 from QuickServeModuleLibrary.decorators import page, action, on_upnp_state_change
 from QuickServeModuleLibrary.process import ManagedProcess
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 
 logger = logging.getLogger(__name__)
+
 
 class Module:
     NAME: str = "Minecraft Spigot"
@@ -145,8 +147,7 @@ class Module:
             self.port_interface.free_instance(instance=instance)
 
     def _load_backwards_compatability(self, instance: "BaseInstance"):  # noqa
-        migrations: list[Callable[["BaseInstance"], None]] = [
-        ]
+        migrations: list[Callable[["BaseInstance"], None]] = []
 
         for migration in migrations:
             migration(instance)
@@ -202,9 +203,7 @@ class Module:
         )
 
     @page(page_name="start", instance_specific=True)
-    def start(
-        self, instance: "BaseInstance", send_callback: Callable
-    ) -> PageResult:
+    def start(self, instance: "BaseInstance", send_callback: Callable) -> PageResult:
         asset = self.module.get_resource_path("start.html")
 
         if not self.simple_controller_process_manager.has_instance(instance=instance):
@@ -264,12 +263,17 @@ class Module:
 
         server_dir = cwd / "server"
         self.module.workspace.ensure_directory(server_dir)
-        SpigotDownloader.download_server_jar_to(client=client, output_path=server_dir / "server.jar")
+        SpigotDownloader.download_server_jar_to(
+            client=client, output_path=server_dir / "server.jar"
+        )
 
         with open(server_dir / "eula.txt", "w") as f:
             f.write("eula=true")
 
-        return "about", 302,
+        return (
+            "about",
+            302,
+        )
 
     @page(page_name="file manager", instance_specific=True)
     def filesystem(self, instance: "BaseInstance", *args, **kwargs):
@@ -277,4 +281,3 @@ class Module:
 
         with open(asset, "r") as f:
             return f.read(), dict()
-
