@@ -18,6 +18,9 @@ from MCServerJar.downloaders.SpigotDownloader import SpigotDownloader
 
 from MinecraftSpigot.properties_parser import PropertiesParser
 
+from requests import get
+import requests
+
 if TYPE_CHECKING:
     from QuickServe.Audit.audit import AuditManager
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
@@ -25,6 +28,8 @@ if TYPE_CHECKING:
     from QuickServe.contracts import PageResult
     from QuickServe.Driver.instance.base_instance import BaseInstance
     from QuickServe.Driver.networking.upnp.module_interface import PortInterface
+    get()
+    requests.post()
 
 logger = logging.getLogger(__name__)
 
