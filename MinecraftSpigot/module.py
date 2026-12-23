@@ -1,16 +1,20 @@
 import json
+import logging
+
+from pathlib import Path
 from typing import TYPE_CHECKING, Callable
+import datetime
 
 from QuickServeModuleLibrary.audit import AuditCreateInstance
-from QuickServeModuleLibrary.decorators import page, action
+from QuickServeModuleLibrary.decorators import page, action, on_upnp_state_change
+from QuickServeModuleLibrary.process import ManagedProcess
+from QuickServeModuleLibrary.simple_backups import SimpleBackup, BackupOptions
+from QuickServeModuleLibrary.simple_controller import SimpleControllerProcessManager
 
 from MCServerJar.util.get_bukkit import get_bukkit_context
 from MCServerJar.manifest.version_manifest_parser import fetch_version_manifest
 from MCServerJar.downloaders.SpigotDownloader import SpigotDownloader
 
-import logging
-
-from QuickServeModuleLibrary.process import ManagedProcess
 
 if TYPE_CHECKING:
     from QuickServe.Audit.audit import AuditManager
@@ -47,7 +51,53 @@ class Module:
         self.spigot_versions = list(self.bukkit_context.get("spigot", dict()).keys())
         self.version_manifest = fetch_version_manifest()
 
+        self.simple_controller_process_manager = SimpleControllerProcessManager(
+            self, audit_manager=audit_manager
+        )
+
+        self.backup = SimpleBackup(
+            self,
+            datetime.timedelta(minutes=25),
+            options=BackupOptions(
+                root_dir="server",
+                backup_dir="backups",
+                ignored_paths=["eula.txt", "logs/*", "world/session.lock"],
+            ),
+            pre_backup_fn=self.pre_backup,
+            post_backup_fn=self.post_backup,
+            max_stored_backups=250,
+            max_total_backup_size=40 * 1024 * 1024 * 1024,
+            audit_manager=audit_manager,
+        )
+
         self.create_instance_audit_log = AuditCreateInstance(self, audit_manager)
+
+    def execute_command(self, instance: "BaseInstance", args: list[str]) -> bool:
+        process = self.simple_controller_process_manager.get_process(instance=instance)
+        if process is None:
+            logger.warning("No process for instance %s!", instance.uuid)
+            return False
+        for arg in args:
+            if " " in arg:
+                logger.warning("Space in argument!")
+                return False
+
+        command = " ".join(args) + "\n"
+        process.write(command.encode())
+        return True
+
+    def pre_backup(self, instance: "BaseInstance"):
+        proc = self.simple_controller_process_manager.get_process(instance)
+        if proc and proc.is_alive():
+            self.execute_command(
+                instance=instance, args=["say", "Backing", "up", "server..."]
+            )
+
+    def post_backup(self, instance: "BaseInstance", file_path: Path):
+        proc = self.simple_controller_process_manager.get_process(instance)
+        if proc and proc.is_alive():
+            self.execute_command(instance=instance, args=["say", "Backup", "complete!"])
+
 
     @staticmethod
     def get_ports(instance: "BaseInstance"):
@@ -65,6 +115,93 @@ class Module:
         asset = self.module.get_resource_path("create.html")
         with open(asset, "r") as f:
             return f.read(), {"versions": self.spigot_versions}
+
+    @on_upnp_state_change
+    def set_forwarding_rules(self, instance: "BaseInstance"):
+        logger.info("Updating forwarding rules")
+        proc = self.simple_controller_process_manager.get_process(instance)
+        if instance.upnp_enabled and proc and proc.is_alive():
+            for port in self.get_ports(instance=instance):
+                self.port_interface.request_port(
+                    instance=instance,
+                    port=port+1,
+                    description=f"Instance {instance.uuid}",
+                )
+        else:
+            self.port_interface.free_instance(instance=instance)
+
+    def _load_backwards_compatability(self, instance: "BaseInstance"):  # noqa
+        migrations: list[Callable[["BaseInstance"], None]] = [
+        ]
+
+        for migration in migrations:
+            migration(instance)
+
+    @staticmethod
+    def get_configuration(instance: "BaseInstance"):
+        cwd = instance.working_directory()
+        configuration_path = cwd / "configuration.json"
+
+        with configuration_path.open("r") as f:
+            return json.load(f)
+
+    def build_process(
+        self,
+        instance: "BaseInstance",
+        send_callback: Callable,
+    ):
+        self._load_backwards_compatability(instance=instance)
+
+        configuration = self.get_configuration(instance=instance)
+
+        java_executable = self.runtime_manager.get_java_executable(
+            configuration.get("jre-version", 8), "jre"
+        )
+
+        command = [
+            java_executable,
+            f"-Xmx{configuration.get('xmx')}",
+            f"-Xms{configuration.get('xms')}",
+            "-jar",
+            "./server.jar",
+            "nogui",
+        ]
+
+        process = ManagedProcess(
+            command=command,
+            base_module=self.module,
+            root_dir=instance.working_directory() / "server",
+            history_buffer_flush_interval=20,
+            custom_stop_command="stop",
+            on_start=lambda: self.set_forwarding_rules(instance=instance),
+            on_stop=lambda: self.set_forwarding_rules(instance=instance),
+        )
+        process.on_stderr(send_callback)
+        process.on_stdout(send_callback)
+
+        self.backup.submit_instance(instance=instance)
+        return process
+
+    def on_message(self, msg: str, instance: "BaseInstance", user: "UserModel") -> None:
+        self.simple_controller_process_manager.on_message(
+            msg=msg, instance=instance, user=user
+        )
+
+    @page(page_name="start", instance_specific=True)
+    def start(
+        self, instance: "BaseInstance", send_callback: Callable
+    ) -> PageResult:
+        asset = self.module.get_resource_path("start.html")
+
+        if not self.simple_controller_process_manager.has_instance(instance=instance):
+            self.simple_controller_process_manager.register(
+                instance=instance,
+                process=self.build_process(
+                    instance=instance, send_callback=send_callback
+                ),
+            )
+        with open(asset, "r") as f:
+            return f.read()
 
     @action
     def install(self, instances: "InstanceManager", **kwargs):
