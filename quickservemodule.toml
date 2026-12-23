@@ -1,5 +1,6 @@
 [module]
 name = "Minecraft Spigot"
+version = "0.0.1"
 root = "MinecraftSpigot"
 
 [requirements]
