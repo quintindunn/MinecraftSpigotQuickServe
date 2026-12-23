@@ -1,3 +1,6 @@
+from requests import get
+import requests
+
 import json
 import logging
 
@@ -17,9 +20,6 @@ from MCServerJar.manifest.version_manifest_parser import fetch_version_manifest
 from MCServerJar.downloaders.SpigotDownloader import SpigotDownloader
 
 from MinecraftSpigot.properties_parser import PropertiesParser
-
-from requests import get
-import requests
 
 if TYPE_CHECKING:
     from QuickServe.Audit.audit import AuditManager
