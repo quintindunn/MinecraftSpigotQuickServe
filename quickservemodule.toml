@@ -1,0 +1,6 @@
+[module]
+name = "Minecraft Spigot"
+root = "MinecraftSpigot"
+
+[requirements]
+requirements = ["git+https://github.com/quintindunn/MCServerJarPy.git"]
