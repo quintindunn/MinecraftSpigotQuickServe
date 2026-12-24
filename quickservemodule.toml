@@ -9,12 +9,11 @@ requirements = ["git+https://github.com/quintindunn/MCServerJarPy.git"]
 [marketplace]
 # Images must be hosted on GitHub
 image-carousel = [
-    "https://fastly.picsum.photos/id/961/1920/1080.jpg?hmac=HyouRmsxDISvURBV6ECdxVceF_lm8n0udYkZfCxWlkY",
-    "https://fastly.picsum.photos/id/188/1920/1080.jpg?hmac=GwGDgZd5Oa8zEISeWWUKETGWH78B_KMhx7uL72UetNI",
-    "https://fastly.picsum.photos/id/723/1920/1080.jpg?hmac=xomSWvvclfsdwWTIobGBmRzocgomzsfB3URvbO8WO_E",
-    "https://fastly.picsum.photos/id/256/1920/1080.jpg?hmac=X6wr1qt4rhyEeZNuOxEyE8ObJzM6iqGXJFxIVbW43CA",
-    "https://fastly.picsum.photos/id/256/1920/1080.jpg?hmac=X6wr1qt4rhyEeZNuOxEyE8ObJzM6iqGXJFxIVbW43CA",
-    "https://fastly.picsum.photos/id/34/1920/1080.jpg?hmac=uQUbyl32E0xDJdu2QgRzjbkV4pRSgwxKpLfImUL6Z3o"
+    "https://github.com/quintindunn/MinecraftSpigotQuickServe/blob/main/marketplace/picsum_188_1920_1080.jpg.jpg?raw=true",
+    "https://github.com/quintindunn/MinecraftSpigotQuickServe/blob/main/marketplace/picsum_256_1920_1080.jpg?raw=true",
+    "https://github.com/quintindunn/MinecraftSpigotQuickServe/blob/main/marketplace/picsum_34_1920_1080.jpg?raw=true",
+    "https://github.com/quintindunn/MinecraftSpigotQuickServe/blob/main/marketplace/picsum_723_1920_1080.jpg?raw=true",
+    "https://github.com/quintindunn/MinecraftSpigotQuickServe/blob/main/marketplace/picsum_961_1920_1080.jpg?raw=true",
 ]
 tags = ["minecraft", "modded", "spigot"]
 authors = [
